@@ -1,0 +1,46 @@
+{
+  "name": "knight-arena",
+  "version": "2.0.0",
+  "description": "آینهٔ برادر — نبرد در ناخودآگاه",
+  "main": "main.js",
+  "author": "Knight Arena",
+  "license": "ISC",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "ir.knightarena.game",
+    "productName": "KnightArena",
+    "asar": true,
+    "compression": "normal",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "public/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "KnightArena-${version}.exe"
+    },
+    "portable": {
+      "unpackDirName": "KnightArena"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

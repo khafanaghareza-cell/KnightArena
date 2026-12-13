@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>آینهٔ برادر — نبرد در ناخودآگاه</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="preload" href="/models/knight.glb" as="fetch" crossorigin>
+<script>
+window.__pageErr = [];
+window.addEventListener('error', (e) => {
+  window.__pageErr.push('ERR: ' + e.message + ' @ ' + (e.filename || '') + ':' + e.lineno + ':' + e.colno);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  window.__pageErr.push('REJ: ' + ((r && r.stack) ? r.stack : String(r)));
+});
+</script>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-top-left">
+      <div class="bar-label">سلامتِ سرباز</div>
+      <div class="bar hp"><div id="hp-fill"></div><span id="hp-text">۱۰۰</span></div>
+      <div class="bar-label">نیرو</div>
+      <div class="bar st"><div id="st-fill"></div></div>
+    </div>
+    <div id="hud-top-right">
+      <div id="attempt-chip" class="hidden">تلاش ۱ از ۱۰</div>
+      <div id="kills-line">ضربه‌های کاری: <span id="kills-num">۰</span></div>
+      <div id="combo-line" class="hidden">زنجیره ×<span id="combo-num">۲</span></div>
+    </div>
+    <!-- boss bar -->
+    <div id="boss-bar" class="hidden">
+      <div id="boss-name">برادرت</div>
+      <div id="boss-track"><div id="boss-fill"></div></div>
+    </div>
+    <div id="wave-banner" class="hidden"></div>
+    <div id="hint-line">
+      سپر: کلیک راست (نگه‌دار) · پارری: لحظهٔ حملهٔ برادرت · داج: Space · حالت سینمایی: V · صدا: M · توقف: Esc
+    </div>
+  </div>
+
+  <!-- Title screen -->
+  <div id="title-screen" class="overlay">
+    <div class="panel">
+      <h1>آینهٔ برادر</h1>
+      <p class="sub">سربازی با جراحاتِ کهنه — بی‌آن‌که بداند، در ناخودآگاهش با برادرش می‌جنگد</p>
+      <p id="title-attempts" class="story-note"></p>
+
+      <div class="mode-tabs" id="mode-tabs">
+        <button id="mode-story" class="mode-tab sel" data-mode="story">داستان</button>
+        <button id="mode-wave" class="mode-tab" data-mode="wave">موج بی‌پایان</button>
+      </div>
+
+      <div id="weapon-select" class="hidden">
+        <div class="weapon-title">سلاحِ این نبرد</div>
+        <div id="weapon-grid"></div>
+        <div id="weapon-note">هر سلاح، بادی دیگر دارد — با بالا رفتنِ رکورد موج، سلاح‌های تازه باز می‌شوند.</div>
+      </div>
+
+      <div class="controls-grid">
+        <div><b>WASD</b> حرکت</div>
+        <div><b>ماوس</b> دوربین</div>
+        <div><b>کلیک چپ</b> ضربه (کمبوی ۴تایی: شمشیر و بشک سپر)</div>
+        <div><b>کلیک راست (نگه‌دار)</b> سپر</div>
+        <div><b>کلیک راست، لحظهٔ حملهٔ برادرت</b> پارری!</div>
+        <div><b>Space</b> داج — <b>Shift</b> دویدن</div>
+        <div><b>M</b> صدا — <b>Esc</b> توقف</div>
+        <div><b>V</b> حالت سینمایی (مود ویو)</div>
+        <div><b>Space در سینماتیک</b> رد کردن</div>
+      </div>
+      <button id="start-btn" disabled>ورود به ناخودآگاه</button>
+      <p id="loading-note">در حال آماده‌سازی سرباز…</p>
+      <div id="load-bar"><div id="load-fill"></div></div>
+      <div id="records-box" class="records-box">هنوز رکوردی ثبت نشده — اولین پیروزی‌ات را ثبت کن.</div>
+      <div id="quality-row">
+        <span>کیفیت گرافیک:</span>
+        <button class="qbtn" data-q="low">کم</button>
+        <button class="qbtn" data-q="medium">متعادل</button>
+        <button class="qbtn" data-q="high">بالا</button>
+        <button class="qbtn sel" data-q="auto">خودکار</button>
+      </div>
+      <div id="load-error" class="hidden">
+        <span id="load-error-text"></span>
+        <button id="reload-btn">تلاش دوباره</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause-screen" class="overlay hidden">
+    <div class="panel">
+      <h2>توقف</h2>
+      <p class="sub" id="pause-mode-line"></p>
+      <button id="resume-btn">ادامهٔ نبرد</button>
+      <button id="quit-btn" class="ghost-btn">بازگشت به منو</button>
+    </div>
+  </div>
+
+  <!-- Wave clear / upgrade -->
+  <div id="upgrade-screen" class="overlay hidden">
+    <div class="panel upgrade-panel">
+      <h2>موج پاک شد</h2>
+      <p class="sub">یکی از هدیه‌های تاریکی را بردار — بعدی سخت‌تر است</p>
+      <div id="upgrade-cards"></div>
+    </div>
+  </div>
+
+  <!-- Death -->
+  <div id="death-screen" class="overlay hidden">
+    <div class="panel">
+      <h2 class="death-title" id="death-title">برادرت همچنان ایستاده…</h2>
+      <p id="death-stats">تلاش ۱ از ۱۰</p>
+      <div id="death-auto" class="hidden">بازگشت خودکار به نبرد… <button id="retry-btn">تلاش فوری</button></div>
+    </div>
+  </div>
+
+  <!-- Victory -->
+  <div id="victory-screen" class="overlay hidden">
+    <div class="panel">
+      <h2 class="victory-title">فرفره هنوز می‌چرخه…</h2>
+      <p id="victory-stats"></p>
+      <button id="victory-btn">از نو</button>
+    </div>
+  </div>
+
+  <!-- Cinematic letterbox + subtitle + fade -->
+  <div id="lb-top"></div>
+  <div id="lb-bottom"></div>
+  <div id="cine-skip">Space — رد کردن</div>
+  <div id="title-card" class="hidden"><h3>آینهٔ برادر</h3><p>نبرد در ناخودآگاه — سربازی در برابر خودش</p></div>
+  <div id="subtitle"></div>
+  <div id="fade"></div>
+
+  <div id="vignette"></div>
+  <div id="dmg-layer"></div>
+  <div id="enemy-bars"></div>
+  <div id="fps-chip" class="off">۰ قاب/ثانیه · کیفیت: —</div>
+
+  <!-- touch controls (mobile) -->
+  <div id="touch-ui" class="hidden">
+    <div id="joy-zone">
+      <div id="joy-base"><div id="joy-ring"></div><div id="joy-knob"></div></div>
+    </div>
+    <div id="touch-buttons">
+      <button id="btn-block" class="tbtn" aria-label="سپر">🛡<span>سپر</span></button>
+      <button id="btn-dodge" class="tbtn" aria-label="داج">↻<span>داج</span></button>
+      <button id="btn-attack" class="tbtn attack" aria-label="ضربه">⚔<span>ضربه</span></button>
+    </div>
+    <button id="btn-pause" class="tbtn small" aria-label="توقف">⏸</button>
+  </div>
+  <div id="rotate-hint">برای تجربهٔ بهتر، گوشی را افقی بگیرید</div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/addons/": "/vendor/three/addons/"
+  }
+}
+</script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
